@@ -86,6 +86,11 @@ type Capabilities struct {
 	// multi-portal vendors sharing the same plugin). When non-empty, each entry is exposed
 	// under its own identifier alongside AuthProvider.
 	AuthProviders []AuthProvider
+	// AuthLoginUnsupported marks a provider whose credentials are auth files
+	// (API keys) but which has no interactive OAuth/browser login. The host keeps
+	// auth parsing/scheduling but omits the provider from OAuth entry lists so the
+	// UI does not offer an impossible sign-in flow.
+	AuthLoginUnsupported bool
 	// FrontendAuthProvider authenticates frontend requests before proxy handling.
 	FrontendAuthProvider FrontendAuthProvider
 	// FrontendAuthProviderExclusive makes this frontend auth provider the only active request auth provider when selected.

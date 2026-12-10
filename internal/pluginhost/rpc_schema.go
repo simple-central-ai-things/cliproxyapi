@@ -23,6 +23,7 @@ type rpcCapabilities struct {
 	ModelRegistrar                    bool                         `json:"model_registrar"`
 	ModelProvider                     bool                         `json:"model_provider"`
 	AuthProvider                      bool                         `json:"auth_provider"`
+	AuthLoginUnsupported              bool                         `json:"auth_login_unsupported,omitempty"`
 	FrontendAuthProvider              bool                         `json:"frontend_auth_provider"`
 	FrontendAuthProviderExclusive     bool                         `json:"frontend_auth_provider_exclusive"`
 	FrontendAuthProviderOmitBody      bool                         `json:"frontend_auth_provider_omit_body,omitempty"`
@@ -269,6 +270,7 @@ func rpcCapabilitiesFromPlugin(plugin pluginapi.Plugin) rpcCapabilities {
 		ModelRegistrar:                    caps.ModelRegistrar != nil,
 		ModelProvider:                     caps.ModelProvider != nil,
 		AuthProvider:                      hasAuthProviderCap(caps),
+		AuthLoginUnsupported:              caps.AuthLoginUnsupported,
 		FrontendAuthProvider:              caps.FrontendAuthProvider != nil,
 		FrontendAuthProviderExclusive:     caps.FrontendAuthProvider != nil && caps.FrontendAuthProviderExclusive,
 		FrontendAuthProviderOmitBody:      frontendAuthProviderWantsOmitBody(caps),

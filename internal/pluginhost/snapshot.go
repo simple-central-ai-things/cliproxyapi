@@ -93,7 +93,7 @@ func (h *Host) RegisteredPlugins() []RegisteredPluginInfo {
 	menusByPlugin := h.registeredPluginMenus()
 	out := make([]RegisteredPluginInfo, 0, len(records))
 	for _, record := range records {
-		hasOAuth := hasRecordAuthProvider(record)
+		hasOAuth := hasRecordAuthProvider(record) && !record.plugin.Capabilities.AuthLoginUnsupported
 		oauthProvider := ""
 		var oauthProviders []string
 		var oauthProviderEntries []pluginapi.AuthProviderEntry

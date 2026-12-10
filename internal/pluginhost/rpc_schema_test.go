@@ -1240,3 +1240,49 @@ func TestRPCRequestBodyPatchRawCABIAndSchemaVersionGate(t *testing.T) {
 		t.Fatalf("schema v7 kept patch capability: %+v", pluginV7.Capabilities)
 	}
 }
+
+func TestRPCRegistrationAuthLoginUnsupportedHidesOAuthEntries(t *testing.T) {
+	client := &lifecycleTestClient{call: func(_ context.Context, method string, _ []byte) ([]byte, error) {
+		switch method {
+		case pluginabi.MethodPluginRegister, pluginabi.MethodPluginReconfigure:
+			return marshalRPCResult(rpcRegistration{
+				SchemaVersion: pluginabi.SchemaVersion,
+				Metadata: pluginapi.Metadata{
+					Name:             "CommandCode API key",
+					Version:          "0.5.3",
+					Author:           "test",
+					GitHubRepository: "https://github.com/simple-central-ai-things/easycliproxyapi-commandcode-plugin",
+				},
+				Capabilities: rpcCapabilities{
+					AuthProvider:         true,
+					AuthLoginUnsupported: true,
+				},
+			})
+		case pluginabi.MethodAuthIdentifier:
+			return marshalRPCResult(rpcIdentifierResponse{Identifier: "commandcode"})
+		default:
+			return marshalRPCResult(rpcEmptyResponse{})
+		}
+	}}
+
+	plugin, errRegister := registerRPCPlugin(context.Background(), nil, "commandcode", client, pluginabi.MethodPluginRegister, nil)
+	if errRegister != nil {
+		t.Fatalf("registerRPCPlugin() error = %v", errRegister)
+	}
+	if !plugin.Capabilities.AuthLoginUnsupported {
+		t.Fatalf("AuthLoginUnsupported = false, want true after RPC registration")
+	}
+	host := newHostWithRecords(capabilityRecord{
+		id:       "commandcode",
+		priority: 10,
+		meta:     plugin.Metadata,
+		plugin:   plugin,
+	})
+	infos := host.RegisteredPlugins()
+	if len(infos) != 1 {
+		t.Fatalf("RegisteredPlugins() len = %d, want 1", len(infos))
+	}
+	if infos[0].SupportsOAuth || infos[0].OAuthProvider != "" || len(infos[0].OAuthProviders) != 0 {
+		t.Fatalf("RegisteredPlugins()[0] = %#v, want no OAuth entry for an API-key-only provider", infos[0])
+	}
+}

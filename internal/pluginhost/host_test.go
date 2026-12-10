@@ -2623,6 +2623,39 @@ func TestRegisteredPluginsIncludesMetadataAndOAuthCapability(t *testing.T) {
 	}
 }
 
+func TestRegisteredPluginsHidesOAuthForAPIKeyOnlyProvider(t *testing.T) {
+	loader := newTestSymbolLoader()
+	plugin := &testPlugin{
+		registerResult:    validTestPlugin("commandcode"),
+		reconfigureResult: validTestPlugin("commandcode"),
+	}
+	plugin.registerResult.Capabilities.AuthProvider = fakeAuthProvider{identifier: "commandcode"}
+	plugin.reconfigureResult.Capabilities.AuthProvider = fakeAuthProvider{identifier: "commandcode"}
+	plugin.registerResult.Capabilities.AuthLoginUnsupported = true
+	plugin.reconfigureResult.Capabilities.AuthLoginUnsupported = true
+	loader.lookups["commandcode"] = newTestSymbolLookup(plugin)
+	h := NewForTest(loader)
+
+	h.ApplyConfig(context.Background(), &config.Config{
+		Plugins: config.PluginsConfig{
+			Enabled: true,
+			Dir:     makePluginDir(t, "commandcode"),
+			Configs: enabledPluginConfigs("commandcode"),
+		},
+	})
+
+	infos := h.RegisteredPlugins()
+	if len(infos) != 1 {
+		t.Fatalf("RegisteredPlugins() len = %d, want 1; infos=%#v", len(infos), infos)
+	}
+	if infos[0].SupportsOAuth {
+		t.Fatalf("RegisteredPlugins()[0].SupportsOAuth = true, want false for an API-key-only provider; infos=%#v", infos)
+	}
+	if infos[0].OAuthProvider != "" || len(infos[0].OAuthProviders) != 0 {
+		t.Fatalf("RegisteredPlugins()[0] OAuth metadata = (%q, %#v), want empty for an API-key-only provider; infos=%#v", infos[0].OAuthProvider, infos[0].OAuthProviders, infos)
+	}
+}
+
 func TestRegisteredPluginsExposesMultipleOAuthProvidersViaRPC(t *testing.T) {
 	loader := newTestSymbolLoader()
 	plugin := &testPlugin{

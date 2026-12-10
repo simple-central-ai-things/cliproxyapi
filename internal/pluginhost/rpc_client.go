@@ -155,6 +155,7 @@ func registerRPCPluginWithOutcome(ctx context.Context, host *Host, id string, cl
 		Metadata:      resp.Metadata,
 		SchemaVersion: schemaVersion,
 		Capabilities: pluginapi.Capabilities{
+			AuthLoginUnsupported:          resp.Capabilities.AuthLoginUnsupported,
 			FrontendAuthProviderExclusive: resp.Capabilities.FrontendAuthProvider && resp.Capabilities.FrontendAuthProviderExclusive,
 			ExecutorModelScope:            resp.Capabilities.ExecutorModelScope,
 			ExecutorAuthProviders:         append([]string(nil), resp.Capabilities.ExecutorAuthProviders...),
